@@ -1,6 +1,11 @@
 import os
+from datetime import datetime
 from typing import BinaryIO
+from loguru import logger
 
+logger.add("assign_one.log")
+
+logger.info(f"============ New Run at {datetime.now()} =============")
 
 def find_chunk_boundaries(
     file: BinaryIO,
@@ -27,7 +32,7 @@ def find_chunk_boundaries(
 
     mini_chunk_size = 4096  # Read ahead by 4k bytes at a time
 
-    for bi in range(1, len(chunk_boundaries) - 1):
+    for bi in range(0, len(chunk_boundaries) - 1):
         initial_position = chunk_boundaries[bi]
         file.seek(initial_position)  # Start at boundary guess
         while True:
@@ -50,13 +55,21 @@ def find_chunk_boundaries(
 
 
 ## Usage
-with open(..., "rb") as f:
+with open("data/test_pretoken.txt", "rb") as f:
     num_processes = 4
     boundaries = find_chunk_boundaries(f, num_processes, b"<|endoftext|>")
 
+    logger.info(f"Found boundaries: {boundaries}")
+
     # The following is a serial implementation, but you can parallelize this
     # by sending each start/end pair to a set of processes.
-    for start, end in zip(boundaries[:-1], boundaries[1:]):
+    for i in range(len(boundaries)):
+        start = 0 if i == 0 else boundaries[i-1]
+        end = boundaries[i]
         f.seek(start)
-        chunk = f.read(end - start).decode("utf-8", errors="ignore")
-        # Run pre-tokenization on your chunk and store the counts for each pre-token
+        chunk = f.read(end - start)#.decode("utf-8", errors="ignore")
+        # write data to different files
+        with open(f"chunks_tr/c_{i}.txt", 'wb') as ff:
+            ff.write(chunk)
+
+        
